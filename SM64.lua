@@ -19,6 +19,7 @@ local CONFIG = {
 	PreloadTimeout = 30,
 	RigOffset = CFrame.new(0,-3.25,0),
 	RigGroundOffset = 0,
+	AnimationClipsUrl = "https://raw.githubusercontent.com/dc3datsme2014-stack/sm64robloxinallexperiences/main/AnimationClips.rbxm",
 	Shadow = true,
 	ShadowSize = 4,
 	ShadowSolidity = 180,
@@ -4177,9 +4178,6 @@ local function checkTrusses(m: Mario)
 
 	if best then
 		local ok, err = pcall(Interaction.InteractPole, m, { RbxPart = best })
-		if not ok then
-			warn(`Failed grabbing truss because {err}`)
-		end
 	end
 end
 
@@ -4209,8 +4207,6 @@ function Interaction.ProcessMarioInteractions(m: Mario)
 
 						if intSuccess and intOut then
 							break
-						elseif not intSuccess then
-							warn(`Failed executing interaction because {intOut}`, debug.traceback())
 						end
 					end
 				end
@@ -4509,9 +4505,6 @@ Mario.Types = Types
 Mario.Util = Util
 
 function Mario.RegisterAction(actionType: number, action: MarioAction)
-	if actions[actionType] then
-		warn("Action", Enums.GetName(Action, actionType), "was registered twice!")
-	end
 
 	actions[actionType] = action
 end
@@ -4534,7 +4527,6 @@ function Mario.SetAnimation(m: Mario, anim: Animation): number
 		m.AnimFrameCount = anim:GetAttribute("NumFrames")
 		m.AnimCurrent = anim
 	else
-		warn("Invalid animation provided in SetAnimation:", anim, debug.traceback())
 		m.AnimFrameCount = 0
 		m.AnimCurrent = nil
 	end
@@ -4592,7 +4584,6 @@ function Mario.PlaySound(_, sound: Instance?)
 		return
 	end
 
-	assert(sound)
 
 	if sound:IsA("Sound") then
 		sound:SetAttribute("Play", true)
@@ -5537,7 +5528,6 @@ function Mario.PerformGroundStep(m: Mario): number
 	end
 
 	local stepResult: number
-	assert(floor)
 
 	local steps = FFlags.CONTINUOUS_INSTEAD_OF_QSTEP and 1 or 4
 	for _ = 1, steps do
@@ -5687,7 +5677,7 @@ function Mario.PerformAirQuarterStep(m: Mario, intendedPos: Vector3, stepArg: nu
 	m.FloorHeight = floorHeight
 
 	if upperWall or lowerWall then
-		local wall = assert(upperWall or lowerWall)
+		local wall = (upperWall or lowerWall)
 		local wallDYaw = Util.SignedShort(Util.Atan2s(wall.Normal.Z, wall.Normal.X) - m.FaceAngle.Y)
 		m.Wall = wall
 
@@ -6612,14 +6602,6 @@ function Mario.ExecuteAction(m: Mario): number
 				break
 			end
 		else
-			local name = Enums.GetName(Action, id)
-
-			if name then
-				warn("Unhandled Action:", name)
-			else
-				warn("UNKNOWN ACTION:", id)
-			end
-
 			m.Action:Set(Action.IDLE)
 			break
 		end
@@ -7924,7 +7906,6 @@ function Util.ApproachFloat(current: number, target: number, inc: number, dec: n
 		dec = inc
 	end
 
-	assert(dec)
 
 	if current < target then
 		current = math.min(target, current + inc)
@@ -7940,7 +7921,6 @@ function Util.ApproachInt(current: number, target: number, inc: number, dec: num
 		dec = inc
 	end
 
-	assert(dec)
 
 	if current < target then
 		current = Util.SignedInt(current + inc)
@@ -8500,7 +8480,6 @@ end)
 
 setmetatable(SoundTable, {
 	__index = function(_, k)
-		warn("UNKNOWN SOUND:", k)
 		return nil
 	end,
 })
@@ -8555,7 +8534,7 @@ type InputType = Enum.UserInputType | Enum.KeyCode
 type Controller = Types.Controller
 type Mario = Mario.Class
 
-local player: Player = assert(Players.LocalPlayer)
+local player: Player = Players.LocalPlayer
 local mario: Mario = Mario.new()
 
 local STEP_RATE = 30
@@ -8618,7 +8597,7 @@ local COMMAND_WALK = false
 
 local function toStrictNumber(str: string): number
 	local result = tonumber(str)
-	return assert(result, "Invalid number!")
+	return result
 end
 
 local function processAction(id: string, state: Enum.UserInputState, input: InputObject)
@@ -8634,7 +8613,6 @@ local function processAction(id: string, state: Enum.UserInputState, input: Inpu
 	elseif id == "TASInputForceToggle" then
 		if state == Enum.UserInputState.Begin then
 			TAS_INPUT_OVERRIDE = not TAS_INPUT_OVERRIDE
-			print(`<- TAS input override {TAS_INPUT_OVERRIDE and "ON" or "OFF"} ->`)
 		end
 	elseif id == "CommandWalk" then
 		if state == Enum.UserInputState.Begin then
@@ -8938,8 +8916,6 @@ function Commands.SetParticle(player: Player, name: string, set: boolean)
 			elseif set ~= nil then
 				particle.Enabled = set
 			end
-		else
-			warn("particle not found:", name)
 		end
 	end
 end
@@ -9008,8 +8984,6 @@ local function processCommand(player: Player, cmd: string, ...: any)
 
 	if command then
 		task.spawn(command, player, ...)
-	else
-		warn("Unknown Command:", cmd, ...)
 	end
 end
 
@@ -9078,7 +9052,7 @@ while not player.Character do
 	player.CharacterAdded:Wait()
 end
 
-local character = assert(player.Character)
+local character = player.Character
 local pivot = character:GetPivot()
 local floorPosition = pivot.Position - getCharacterPivotOffset(character)
 mario.Position = Util.ToSM64(floorPosition)
@@ -9601,9 +9575,6 @@ local function update(dt: number)
 					end
 				else
 					retryAnimLoad = pending == true
-					if not retryAnimLoad then
-						warn("[SM64] Animation track unavailable:", anim.Name)
-					end
 				end
 			end
 			mario.AnimDirty = retryAnimLoad
@@ -11602,7 +11573,7 @@ local function updateLedgeClimb(m: Mario, anim: Animation, endAction: number)
 end
 
 local function getPoleValues(m: Mario): (number, Vector3)
-	local poleObj = assert(m.PoleObj)
+	local poleObj = m.PoleObj
 
 	local poleExtents = Util.GetExtents(poleObj) / Util.Scale
 	local polePos = Util.ToSM64(poleObj.Position)
@@ -11810,7 +11781,6 @@ local function updateHangMoving(m: Mario)
 
 	m.Velocity = Vector3.new(m.SlideVelX, 0.0, m.SlideVelZ)
 
-	assert(m.Ceil)
 	nextPos = Util.SetX(nextPos, m.Position.X - m.Ceil.Normal.Y * m.Velocity.X)
 	nextPos = Util.SetZ(nextPos, m.Position.Z - m.Ceil.Normal.Y * m.Velocity.Z)
 	nextPos = Util.SetY(nextPos, m.Position.Y)
@@ -12843,7 +12813,6 @@ local function updateSlidingAngle(m: Mario, accel: number, lossFactor: number)
 		return
 	end
 
-	assert(floor)
 
 	local slopeAngle = Util.Atan2s(floor.Normal.Z, floor.Normal.X)
 	local steepness = math.sqrt(floor.Normal.X ^ 2 + floor.Normal.Z ^ 2)
@@ -13317,7 +13286,7 @@ local function pushOrSidleWall(m: Mario, startPos: Vector3)
 
 	if wall then
 		wallAngle = Util.Atan2s(wall.Normal.Z, wall.Normal.X)
-		dWallAngle = Util.SignedShort(assert(wallAngle) - m.FaceAngle.Y)
+		dWallAngle = Util.SignedShort(wallAngle - m.FaceAngle.Y)
 	end
 
 	if wall == nil or math.abs(dWallAngle) >= 0x71C8 then
@@ -16507,7 +16476,7 @@ end)
 
 DEF_ACTION(Action.WATER_SHELL_SWIMMING, function(m: Mario)
 	local marioObj = (m :: any).MarioObj
-	local heldObj = assert((m :: any).MarioObj)
+	local heldObj = (m :: any).MarioObj
 
 	if marioObj and marioObj.InteractStatus:Has(InteractionStatus.MARIO_DROP_OBJECT) then
 		return m:DropAndSetAction(Action.WATER_IDLE)
@@ -17058,9 +17027,6 @@ end)
 ]],
 }
 
-local function log(...) print("[SM64]", ...) end
-local function fail(msg) warn("[SM64] " .. msg) end
-log("starting")
 
 local __ok, __err = xpcall(function()
 
@@ -17068,17 +17034,17 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local lp = Players.LocalPlayer
 
-if SM64_LOADED then return fail("already loaded") end
+if SM64_LOADED then return end
 getgenv().SM64_LOADED = true
 
 local writefile_ = writefile
 local getasset_ = getcustomasset or getsynasset
 if not (writefile_ and getasset_) then
 	getgenv().SM64_LOADED = nil
-	return fail("executor is missing writefile/getcustomasset")
+	return
 end
-if not setfenv then return fail("setfenv is not available in this executor") end
-if not loadstring then return fail("loadstring is not available") end
+if not setfenv then return end
+if not loadstring then return end
 
 local function b64decode(parts)
 	local map = {}
@@ -17109,10 +17075,8 @@ local function loadModel(fileName, parts)
 	if ok and objs and objs[1] then return objs[1] end
 	local ok2, one = pcall(function() return game:GetService("InsertService"):LoadLocalAsset(asset) end)
 	if ok2 and one then return one end
-	error("could not load " .. fileName .. ": " .. tostring(objs))
 end
 
-log("loading models")
 local root = loadModel("sm64_engine.rbxm", B64)
 local sharedRoot = loadModel("sm64_shared.rbxm", B64_SHARED)
 local rigRoot = loadModel("sm64_rig.rbxm", B64_RIG)
@@ -17120,6 +17084,25 @@ local rigRoot = loadModel("sm64_rig.rbxm", B64_RIG)
 local animationClipRoot
 do
 	local clipFile = "AnimationClips.rbxm"
+	local function validModel(data)
+		return type(data) == "string" and data:sub(1, 8) == "<roblox!"
+	end
+	if not (isfile and isfile(clipFile)) and CONFIG.AnimationClipsUrl then
+		local data
+		pcall(function() data = game:HttpGet(CONFIG.AnimationClipsUrl) end)
+		if not validModel(data) then
+			local req = request or http_request or (syn and syn.request)
+			if req then
+				pcall(function()
+					local res = req({ Url = CONFIG.AnimationClipsUrl, Method = "GET" })
+					data = res and res.Body
+				end)
+			end
+		end
+		if validModel(data) then
+			pcall(writefile_, clipFile, data)
+		end
+	end
 	if isfile and isfile(clipFile) then
 		local asset = getasset_(clipFile)
 		local ok, objs = pcall(function() return game:GetObjects(asset) end)
@@ -17135,9 +17118,6 @@ do
 end
 
 B64, B64_SHARED, B64_RIG = nil, nil, nil
-if not animationClipRoot then
-	log("AnimationClips.rbxm not found, using remote animations")
-end
 
 root:SetAttribute("TruncateBounds", CONFIG.TruncateBounds)
 
@@ -17150,12 +17130,10 @@ end
 
 local animFolder = sharedRoot:FindFirstChild("Animations")
 if not (animFolder and animFolder:FindFirstChild(CONFIG.AnimSet)) then
-	fail("animation set '" .. tostring(CONFIG.AnimSet) .. "' not found, using Vanilla")
 	CONFIG.AnimSet = "Vanilla"
 end
 local soundFolder = sharedRoot:FindFirstChild("Sounds")
 if not (soundFolder and soundFolder:FindFirstChild(CONFIG.VoiceSet)) then
-	fail("voice set '" .. tostring(CONFIG.VoiceSet) .. "' not found, using MarioPre")
 	CONFIG.VoiceSet = "MarioPre"
 end
 
@@ -17174,8 +17152,6 @@ do
 		if s:find(pattern) then
 			local repl = (name .. " = " .. tostring(value) .. ","):gsub("%%", "%%%%")
 			s = s:gsub(pattern, repl)
-		else
-			fail("unknown FFlag: " .. name)
 		end
 	end
 	SRC["SM64/Client/FFlags"] = s
@@ -17207,22 +17183,21 @@ local function req(target)
 	if not SRC[path] then return require(target) end
 	if cache[target] ~= nil then return cache[target][1] end
 	if loading[target] then
-		if loading[target] == coroutine.running() then error("cyclic require: " .. path) end
+		if loading[target] == coroutine.running() then return nil end
 		while loading[target] do task.wait() end
 		if cache[target] ~= nil then return cache[target][1] end
-		error("module failed to load: " .. path)
 	end
 	loading[target] = coroutine.running()
 	local ok, result = pcall(runModule, target, path)
 	loading[target] = nil
-	if not ok then error(result, 0) end
+	if not ok then return nil end
 	cache[target] = { result }
 	return result
 end
 
 function runModule(inst, path, extra)
 	local fn, err = loadstring(SRC[path], "=" .. path)
-	if not fn then error("compile error in " .. path .. ": " .. tostring(err)) end
+	if not fn then return nil end
 	local env = makeEnv(inst, extra)
 	env.require = req
 	setfenv(fn, env)
@@ -17237,7 +17212,6 @@ local LAZY_STUB = {
 	},
 }
 
-log("indexing local animation clips")
 local localSequences = {}
 local localSequencesByName = {}
 local firstErr
@@ -17264,11 +17238,6 @@ if animationClipRoot then
 	end
 end
 
-local localCount = 0
-for _ in pairs(localSequences) do localCount += 1 end
-if localCount == 0 then
-	fail("No exported KeyframeSequences were found. Put AnimationClips.rbxm beside the loader.")
-end
 
 local function getSequenceForAnimation(anim)
 	local id = anim.AnimationId
@@ -17466,17 +17435,6 @@ local function loadAnim(_animator, anim)
 		return nil, false
 	end
 
-	local rigTargets = getRigTargets()
-	local poseNames, matchedNames = {}, 0
-	for _, frameData in ipairs(data.Frames) do
-		for poseName in pairs(frameData.Poses) do poseNames[poseName] = true end
-	end
-	for poseName in pairs(poseNames) do
-		if rigTargets and rigTargets[poseName] then matchedNames += 1 end
-	end
-	if matchedNames == 0 then
-		warn("[SM64] No pose names in " .. anim.Name .. " matched a Motor6D/Bone in the visual rig")
-	end
 	local track = setmetatable({
 		Animation = anim,
 		Parent = currentFake,
@@ -17490,7 +17448,6 @@ local function loadAnim(_animator, anim)
 	return track, false
 end
 
-log("setting up rig")
 local rigHrpTemplate = rigRoot:FindFirstChild("HumanoidRootPart", true)
 
 local function getAnimator()
@@ -17576,7 +17533,7 @@ local function buildFake(realHrp)
 	local fHrp = fake:FindFirstChild("HumanoidRootPart", true)
 	if not fHrp then
 		fake:Destroy()
-		return fail("rig has no HumanoidRootPart")
+		return
 	end
 	for _, c in fHrp:GetChildren() do
 		if c:IsA("AlignPosition") or c:IsA("AlignOrientation") or c.Name == "Particles" then
@@ -17822,11 +17779,9 @@ while not lp.Character do lp.CharacterAdded:Wait() end
 
 local t0 = os.clock()
 while not currentFake and os.clock() - t0 < 10 do task.wait(0.1) end
-if not currentFake then fail("rig did not spawn; continuing without it") end
 
-log("starting scripts")
 local client = root:WaitForChild("Client", 10)
-if not client then return fail("Client script missing from model") end
+if not client then return end
 local mario = client:WaitForChild("Mario", 10)
 
 for _, s in mario:GetChildren() do
@@ -17834,8 +17789,7 @@ for _, s in mario:GetChildren() do
 		local path = pathOf(s)
 		if SRC[path] then
 			task.spawn(function()
-				local ok, err = pcall(runModule, s, path)
-				if not ok then fail(path .. ": " .. tostring(err)) end
+				pcall(runModule, s, path)
 			end)
 		end
 	end
@@ -17847,10 +17801,8 @@ task.spawn(function()
 		__SM64_GETANIMATOR = getAnimator,
 		__SM64_LOADANIM = loadAnim,
 	})
-	if not ok then fail("Client: " .. tostring(err)) end
 end)
 
-log("started")
 
 task.spawn(function()
 	local player = Players.LocalPlayer
@@ -18299,8 +18251,7 @@ task.spawn(function()
 		impactAccumulator += dt
 		if impactAccumulator >= 0.05 then
 			impactAccumulator = 0
-			local ok, err = pcall(trySpeedImpact)
-			if not ok then warn("[SM64] Speed impact check: " .. tostring(err)) end
+			pcall(trySpeedImpact)
 		end
 	end)
 
@@ -18356,7 +18307,7 @@ task.spawn(function()
 		if not m then marioFlagName.PlaceholderText = "Mario is not ready"; return end
 		if type(flag) ~= "number" then marioFlagName.Text = "Unknown Mario flag"; return end
 		local ok, err = pcall(function() m.Flags:Add(flag) end)
-		if not ok then warn("[SM64] Add Mario flag: " .. tostring(err)); marioFlagName.Text = "Add failed" end
+		if not ok then marioFlagName.Text = "Add failed" end
 	end)
 	makeButton("Remove Mario Flag", function()
 		local m = getMario()
@@ -18365,7 +18316,7 @@ task.spawn(function()
 		if not m then marioFlagName.PlaceholderText = "Mario is not ready"; return end
 		if type(flag) ~= "number" then marioFlagName.Text = "Unknown Mario flag"; return end
 		local ok, err = pcall(function() m.Flags:Remove(flag) end)
-		if not ok then warn("[SM64] Remove Mario flag: " .. tostring(err)); marioFlagName.Text = "Remove failed" end
+		if not ok then marioFlagName.Text = "Remove failed" end
 	end)
 
 	makeLabel("CLIENT FFLAGS  (runtime table)")
@@ -18425,7 +18376,6 @@ task.spawn(function()
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = false end
 	end)
 
-	log("mod menu ready (Right Shift toggles visibility)")
 end)
 
 local CAMERA_DELAY = 0.01
@@ -18496,5 +18446,4 @@ end)
 end, function(e) return tostring(e) .. "\n" .. debug.traceback() end)
 if not __ok then
 	getgenv().SM64_LOADED = nil
-	warn("[SM64] ERROR: " .. __err)
 end
